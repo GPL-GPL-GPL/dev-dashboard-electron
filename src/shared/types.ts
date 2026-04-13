@@ -86,6 +86,14 @@ export interface ShellState {
   capabilityStatus: CapabilityStatus
 }
 
+export interface ProjectGroup {
+  id: string
+  name: string
+  masterSlug: string | null
+  projectSlugs: string[]
+  collapsed: boolean
+}
+
 export interface AppSettings {
   activeFilter: string
   searchText: string
@@ -95,6 +103,9 @@ export interface AppSettings {
   projectTab: ProjectTab
   timeframe: Timeframe
   overviewFacet: OverviewFacet
+  groups: ProjectGroup[]
+  trackedSlugs: string[]
+  layoutMode: 'flat' | 'grouped'
 }
 
 export interface TelemetryFieldMap {

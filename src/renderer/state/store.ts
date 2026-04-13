@@ -5,6 +5,7 @@ import type {
   FeatureAggregate,
   PortfolioSnapshot,
   ProjectAggregate,
+  ProjectGroup,
   ProjectRecord,
   ProjectTelemetryConfig,
   ShellState,
@@ -71,6 +72,16 @@ interface DashboardState {
   updateTelemetryConfig: (mutator: (config: ProjectTelemetryConfig) => void) => void
   importProviderFile: (file: File) => Promise<void>
   recomputeDerived: () => void
+
+  // Group management
+  createGroup: (name: string) => void
+  renameGroup: (groupId: string, name: string) => void
+  deleteGroup: (groupId: string) => void
+  moveToGroup: (slug: string, groupId: string | null) => void
+  setMaster: (groupId: string, slug: string | null) => void
+  toggleGroupCollapsed: (groupId: string) => void
+  toggleTracked: (slug: string) => void
+  setAllTracked: (slugs: string[]) => void
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -81,7 +92,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   queueSort: 'attention',
   projectTab: 'pulse',
   timeframe: '30d',
-  overviewFacet: 'portfolio'
+  overviewFacet: 'portfolio',
+  groups: [],
+  trackedSlugs: [],
+  layoutMode: 'flat'
 }
 
 function defaultFieldMap(): TelemetryFieldMap {
@@ -262,5 +276,52 @@ export const useStore = create<DashboardState>((set, get) => ({
   recomputeDerived: () => {
     const { snapshot, settings } = get()
     set(computeDerived(snapshot, settings))
+  },
+
+  createGroup: (name) => {
+    const id = `group-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    const groups = [...get().settings.groups, { id, name, masterSlug: null, projectSlugs: [], collapsed: false }]
+    get().updateSettings({ groups })
+  },
+
+  renameGroup: (groupId, name) => {
+    const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, name } : g)
+    get().updateSettings({ groups })
+  },
+
+  deleteGroup: (groupId) => {
+    const groups = get().settings.groups.filter(g => g.id !== groupId)
+    get().updateSettings({ groups })
+  },
+
+  moveToGroup: (slug, groupId) => {
+    const groups = get().settings.groups.map(g => {
+      const without = g.projectSlugs.filter(s => s !== slug)
+      if (g.id === groupId) return { ...g, projectSlugs: [...without, slug] }
+      const cleaned = { ...g, projectSlugs: without }
+      if (g.masterSlug === slug && g.id !== groupId) return { ...cleaned, masterSlug: null }
+      return cleaned
+    })
+    get().updateSettings({ groups })
+  },
+
+  setMaster: (groupId, slug) => {
+    const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, masterSlug: slug } : g)
+    get().updateSettings({ groups })
+  },
+
+  toggleGroupCollapsed: (groupId) => {
+    const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, collapsed: !g.collapsed } : g)
+    get().updateSettings({ groups })
+  },
+
+  toggleTracked: (slug) => {
+    const tracked = get().settings.trackedSlugs
+    const next = tracked.includes(slug) ? tracked.filter(s => s !== slug) : [...tracked, slug]
+    get().updateSettings({ trackedSlugs: next })
+  },
+
+  setAllTracked: (slugs) => {
+    get().updateSettings({ trackedSlugs: slugs })
   }
 }))

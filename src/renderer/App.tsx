@@ -1,6 +1,7 @@
 import { useEffect, useCallback } from 'react'
 import { useStore } from './state/store'
 import CardGrid from './components/CardGrid'
+import GroupedView from './components/GroupedView'
 import ProjectDetail from './components/ProjectDetail'
 import CommandPalette from './components/CommandPalette'
 import HelpDrawer from './components/HelpDrawer'
@@ -105,6 +106,16 @@ export default function App() {
           >
             {TIMEFRAME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
+          <button
+            className={`act-btn ${settings.layoutMode === 'grouped' ? 'primary' : ''}`}
+            data-tip={settings.layoutMode === 'flat'
+              ? 'Switch to GROUPED view. In grouped mode, you can drag project cards into custom groups, designate master projects (the canonical/current version), and mark which projects you want to actively track. Great for organizing old versions, related projects, or client work.'
+              : 'Switch back to FLAT view. The flat view shows all projects in a simple card grid without grouping. Filters and search still work. Your groups are preserved and will be here when you switch back.'}
+            data-tip-below=""
+            onClick={() => updateSettings({ layoutMode: settings.layoutMode === 'flat' ? 'grouped' : 'flat' })}
+          >
+            {settings.layoutMode === 'flat' ? 'Group view' : 'Flat view'}
+          </button>
           <button className="act-btn" data-tip={TIPS.refreshBtn} data-tip-below="" onClick={() => refreshPortfolio(true)} disabled={refreshing}>
             {refreshing ? 'Refreshing...' : 'Refresh'}
           </button>
@@ -191,6 +202,8 @@ export default function App() {
           No matching projects.
           <button className="act-btn" data-tip="Clears the current search text and filter, returning you to the full unfiltered project grid." onClick={() => updateSettings({ activeFilter: 'all', searchText: '' })}>Reset filters</button>
         </div>
+      ) : settings.layoutMode === 'grouped' ? (
+        <GroupedView entries={sortedEntries} />
       ) : (
         <CardGrid entries={sortedEntries} />
       )}

@@ -425,6 +425,112 @@ button, input, select, textarea { font: inherit; }
 .help-drawer h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
 .help-drawer p { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 
+/* ---- Grouped view ---- */
+.grouped-view { display: grid; gap: 20px; }
+
+.group-toolbar {
+  display: flex; gap: 8px; align-items: center;
+  padding: 12px 16px; border-radius: 12px;
+  background: var(--bg-card); border: 1px solid var(--border);
+}
+.group-name-input {
+  flex: 1; padding: 6px 12px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg-input);
+  color: var(--text-primary); font-size: 13px;
+}
+.group-name-input::placeholder { color: var(--text-muted); }
+.group-name-input:focus { outline: none; border-color: var(--accent); }
+
+.group-container {
+  border-radius: 12px; border: 2px solid var(--border);
+  background: var(--bg-primary); padding: 16px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.group-container--drop-target {
+  border-color: var(--accent); background: rgba(0, 229, 160, 0.03);
+}
+.group-container--ungrouped { border-style: dashed; }
+
+.group-header {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; margin-bottom: 12px;
+}
+.group-header__left { display: flex; align-items: center; gap: 10px; }
+.group-header__right { display: flex; gap: 6px; }
+
+.group-collapse-btn {
+  width: 28px; height: 28px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg-card);
+  color: var(--text-secondary); cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.group-collapse-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+.group-name {
+  font-size: 16px; font-weight: 600; color: var(--text-primary);
+  letter-spacing: -0.01em; cursor: default;
+}
+.group-name-edit {
+  font-size: 16px; font-weight: 600; padding: 2px 8px;
+  border-radius: 4px; border: 1px solid var(--accent);
+  background: var(--bg-input); color: var(--text-primary);
+}
+.group-name-edit:focus { outline: none; }
+
+.group-count {
+  font-size: 12px; color: var(--text-muted);
+}
+.group-count strong { color: var(--accent); }
+
+.group-empty {
+  grid-column: 1 / -1; padding: 32px; text-align: center;
+  border-radius: 8px; border: 2px dashed var(--border);
+  color: var(--text-muted); font-size: 13px;
+}
+
+/* Card controls (tracking + master + drag) */
+.card-controls {
+  display: flex; gap: 6px; align-items: center;
+  margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.control-btn {
+  padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-muted); cursor: pointer;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+  font-weight: 500; transition: all 0.15s;
+}
+.control-btn:hover { border-color: var(--border-hover); color: var(--text-secondary); }
+.control-btn--active {
+  background: var(--accent-dim); border-color: var(--accent); color: var(--accent);
+}
+.control-btn--master {
+  background: var(--purple-dim); border-color: var(--purple); color: var(--purple);
+}
+.drag-handle {
+  margin-left: auto; cursor: grab; color: var(--text-muted);
+  font-size: 14px; padding: 2px 6px; user-select: none;
+}
+.drag-handle:active { cursor: grabbing; }
+
+/* Card state modifiers */
+.card--dragging { opacity: 0.4; transform: scale(0.97); }
+.card--master { border-color: var(--purple); border-width: 2px; }
+.card--untracked { opacity: 0.55; }
+.card--untracked:hover { opacity: 0.85; }
+
+.master-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0;
+  background: var(--purple-dim); color: var(--purple);
+  font-size: 10px; font-weight: 700;
+}
+.tracked-badge {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 2px 6px; border-radius: 3px; font-weight: 500;
+  background: var(--accent-dim); color: var(--accent);
+}
+
 /* ---- Tooltips ---- */
 [data-tip] {
   position: relative;
