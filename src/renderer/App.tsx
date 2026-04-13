@@ -1,35 +1,35 @@
 import { useEffect, useCallback } from 'react'
 import { useStore } from './state/store'
-import OverviewPage from './components/OverviewPage'
-import ProjectWorkspace from './components/ProjectWorkspace'
+import CardGrid from './components/CardGrid'
+import ProjectDetail from './components/ProjectDetail'
 import CommandPalette from './components/CommandPalette'
 import HelpDrawer from './components/HelpDrawer'
-import { formatTimestamp } from './lib/format'
-import { FILTER_OPTIONS, TIMEFRAME_OPTIONS, HELP_SECTIONS } from './lib/workbench'
-import type { Timeframe, QueueSort, OverviewFacet } from '@shared/types'
+import { HELP_SECTIONS, FILTER_OPTIONS, TIMEFRAME_OPTIONS } from './lib/workbench'
+import type { Timeframe } from '@shared/types'
 
 export default function App() {
   const {
-    settings, snapshot, shellState, saving, refreshing, loading,
-    errorMessage, statusMessage,
-    paletteOpen, helpOpen,
-    sortedEntries, allProjects,
+    settings, snapshot, shellState, refreshing, loading,
+    errorMessage, sortedEntries, allProjects,
     bootstrap, refreshPortfolio, updateSettings
   } = useStore()
 
+  const paletteOpen = useStore(s => s.paletteOpen)
+  const helpOpen = useStore(s => s.helpOpen)
+  const selectedProject = useStore(s => s.selectedProject)
+
   useEffect(() => { bootstrap() }, [bootstrap])
 
-  // Load actions when selected project changes
-  const selectedProject = useStore(s => s.selectedProject)
+  // Load actions + telemetry when a project is selected
   const loadActionsFor = useStore(s => s.loadActionsFor)
   const loadTelemetryConfigFor = useStore(s => s.loadTelemetryConfigFor)
 
   useEffect(() => {
-    if (selectedProject?.slug) {
+    if (selectedProject?.slug && settings.viewMode === 'project') {
       loadActionsFor(selectedProject.slug)
       loadTelemetryConfigFor(selectedProject.slug)
     }
-  }, [selectedProject?.slug, loadActionsFor, loadTelemetryConfigFor])
+  }, [selectedProject?.slug, settings.viewMode, loadActionsFor, loadTelemetryConfigFor])
 
   // Keyboard shortcuts
   const handleKeydown = useCallback((e: KeyboardEvent) => {
@@ -48,23 +48,14 @@ export default function App() {
     }
 
     if (e.key === 'Escape') {
-      if (useStore.getState().helpOpen) {
-        useStore.setState({ helpOpen: false })
-        return
-      }
-      if (useStore.getState().paletteOpen) {
-        useStore.setState({ paletteOpen: false })
-        return
-      }
-      if (useStore.getState().settings.viewMode === 'project') {
-        useStore.getState().returnToOverview()
-        return
-      }
+      if (useStore.getState().helpOpen) { useStore.setState({ helpOpen: false }); return }
+      if (useStore.getState().paletteOpen) { useStore.setState({ paletteOpen: false }); return }
+      if (useStore.getState().settings.viewMode === 'project') { useStore.getState().returnToOverview(); return }
     }
 
     if (e.key === '/' && !isEditable(e.target)) {
       e.preventDefault()
-      const input = document.querySelector<HTMLInputElement>('.toolbar__search input')
+      const input = document.querySelector<HTMLInputElement>('.search-input')
       input?.focus()
       input?.select()
     }
@@ -75,73 +66,123 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeydown)
   }, [handleKeydown])
 
+  // Stats
+  const active = allProjects.filter(p => p.status === 'active').length
+  const gitRepos = allProjects.filter(p => p.git.isGit).length
+  const totalCommits = allProjects.reduce((s, p) => s + p.git.commitCount, 0)
+  const dirty = allProjects.filter(p => p.git.dirtyFiles > 0).length
+  const withWarnings = allProjects.filter(p => p.warnings.length > 0).length
+  const lastRefresh = shellState?.lastScanAt || snapshot?.generatedAt
+    ? new Date(shellState?.lastScanAt || snapshot?.generatedAt || '').toLocaleTimeString()
+    : null
+
+  // Categories for filter tabs
+  const categories = [...new Set(allProjects.map(p => p.category))].sort()
+  const statuses = [...new Set(allProjects.map(p => p.status))].sort()
+
   return (
-    <main className="app-shell">
-      <header className="toolbar">
-        <div className="toolbar__search">
-          <input
-            type="search"
-            placeholder="Search projects, features, branch names, or categories"
-            value={settings.searchText}
-            onChange={e => updateSettings({ searchText: e.target.value })}
-          />
+    <main className="shell">
+      {/* Header */}
+      <header className="header">
+        <div>
+          <h1>Dev Dashboard</h1>
+          <div className="sub">Auto-scanned from ~/projects/</div>
         </div>
-
-        <div className="toolbar__controls">
-          <label className="toolbar__field">
-            <span>Timeframe</span>
-            <select value={settings.timeframe} onChange={e => updateSettings({ timeframe: e.target.value as Timeframe })}>
-              {TIMEFRAME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-
-          <label className="toolbar__field">
-            <span>Queue filter</span>
-            <select value={settings.activeFilter} onChange={e => updateSettings({ activeFilter: e.target.value })}>
-              {FILTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-
-          <label className="toolbar__field">
-            <span>Sort</span>
-            <select value={settings.queueSort} onChange={e => updateSettings({ queueSort: e.target.value as QueueSort })}>
-              <option value="attention">Attention / opportunity</option>
-              <option value="usage">Usage</option>
-              <option value="spend">Spend</option>
-              <option value="reliability">Reliability</option>
-              <option value="recent">Recent change</option>
-              <option value="code_health">Code health</option>
-              <option value="name">Name</option>
-            </select>
-          </label>
-
-          <button className="toolbar__button toolbar__button--primary" onClick={() => refreshPortfolio(true)} disabled={refreshing}>
+        <div className="header-right">
+          <select
+            className="timeframe-select"
+            value={settings.timeframe}
+            onChange={e => updateSettings({ timeframe: e.target.value as Timeframe })}
+          >
+            {TIMEFRAME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <button className="act-btn" onClick={() => refreshPortfolio(true)} disabled={refreshing}>
             {refreshing ? 'Refreshing...' : 'Refresh'}
           </button>
-
-          <button className="toolbar__button" onClick={() => useStore.setState({ helpOpen: true })}>
+          <button className="act-btn" onClick={() => useStore.setState({ helpOpen: true })}>
             Help
           </button>
-        </div>
-
-        <div className="toolbar__status">
-          <strong>{formatTimestamp(shellState?.lastScanAt ?? snapshot?.generatedAt ?? null)}</strong>
-          <span>{saving ? 'Saving workspace state...' : statusMessage}</span>
+          {lastRefresh && <div className="sub">Refreshed {lastRefresh}</div>}
         </div>
       </header>
 
-      {errorMessage && (
-        <section className="feedback feedback--error">
-          <strong>Something needs attention.</strong>
-          <span>{errorMessage}</span>
-        </section>
+      {/* Stats bar */}
+      {allProjects.length > 0 && (
+        <div className="stats-bar">
+          <div className="stat-chip"><span className="num">{allProjects.length}</span> projects</div>
+          <div className="stat-chip"><span className="num">{active}</span> active</div>
+          <div className="stat-chip"><span className="num">{gitRepos}</span> git repos</div>
+          <div className="stat-chip"><span className="num">{totalCommits}</span> total commits</div>
+          {dirty > 0 && <div className="stat-chip"><span className="num num--amber">{dirty}</span> dirty</div>}
+          {withWarnings > 0 && <div className="stat-chip"><span className="num num--amber">{withWarnings}</span> warnings</div>}
+          {snapshot && snapshot.overview.totalEvents > 0 && (
+            <div className="stat-chip"><span className="num num--accent">{snapshot.overview.totalEvents.toLocaleString()}</span> events tracked</div>
+          )}
+        </div>
       )}
 
-      {settings.viewMode === 'overview' ? (
-        <OverviewPage />
-      ) : selectedProject ? (
-        <ProjectWorkspace />
-      ) : null}
+      {/* Search + filter tabs */}
+      <div className="filter-bar">
+        <input
+          type="search"
+          className="search-input"
+          placeholder="Search projects..."
+          value={settings.searchText}
+          onChange={e => updateSettings({ searchText: e.target.value })}
+        />
+        <div className="filter-row">
+          {FILTER_OPTIONS.map(o => (
+            <button
+              key={o.value}
+              className={`filter-btn ${settings.activeFilter === o.value ? 'active' : ''}`}
+              onClick={() => updateSettings({ activeFilter: o.value })}
+            >
+              {o.label}
+            </button>
+          ))}
+          {categories.map(cat => (
+            <button
+              key={cat}
+              className={`filter-btn ${settings.activeFilter === cat ? 'active' : ''}`}
+              onClick={() => updateSettings({ activeFilter: settings.activeFilter === cat ? 'all' : cat })}
+            >
+              {cat}
+            </button>
+          ))}
+          {statuses.map(s => (
+            <button
+              key={s}
+              className={`filter-btn ${settings.activeFilter === `status:${s}` ? 'active' : ''}`}
+              onClick={() => updateSettings({ activeFilter: settings.activeFilter === `status:${s}` ? 'all' : `status:${s}` })}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {errorMessage && (
+        <div className="feedback feedback--error">
+          <strong>Something needs attention.</strong>
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Main content */}
+      {settings.viewMode === 'project' && selectedProject ? (
+        <ProjectDetail />
+      ) : loading && !snapshot ? (
+        <div className="grid">
+          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="card-skeleton" />)}
+        </div>
+      ) : sortedEntries.length === 0 ? (
+        <div className="empty-msg">
+          No matching projects.
+          <button className="act-btn" onClick={() => updateSettings({ activeFilter: 'all', searchText: '' })}>Reset filters</button>
+        </div>
+      ) : (
+        <CardGrid entries={sortedEntries} />
+      )}
 
       {paletteOpen && <CommandPalette />}
       {helpOpen && <HelpDrawer sections={HELP_SECTIONS} />}

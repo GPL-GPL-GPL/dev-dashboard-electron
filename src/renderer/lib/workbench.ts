@@ -161,7 +161,11 @@ export function filterEntries(entries: QueueEntry[], filter: string, searchText:
       case 'launchable': return isLaunchReady(project)
       case 'not_instrumented': return aggregate?.telemetryState === 'not_instrumented' || !aggregate
       case 'active': return project.status === 'active'
-      default: return true
+      default:
+        if (filter.startsWith('status:')) return project.status === filter.split(':')[1]
+        // Treat as category filter
+        if (filter !== 'all') return project.category === filter
+        return true
     }
   })
 }
