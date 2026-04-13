@@ -425,6 +425,55 @@ button, input, select, textarea { font: inherit; }
 .help-drawer h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
 .help-drawer p { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 
+/* ---- Tooltips ---- */
+[data-tip] {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 340px;
+  min-width: 180px;
+  width: max-content;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #1E1E22;
+  border: 1px solid var(--border-hover);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  line-height: 1.55;
+  font-weight: 400;
+  font-family: 'Inter', sans-serif;
+  white-space: pre-wrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.15s ease-in-out;
+}
+[data-tip]:hover::after {
+  opacity: 1;
+}
+/* When tooltip would overflow top, show below instead */
+[data-tip-below]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+/* Right-align for elements near the right edge */
+[data-tip-right]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+/* Left-align for elements near the left edge */
+[data-tip-left]::after {
+  left: 0;
+  transform: none;
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 860px) {
   .shell { padding: 20px 16px; }

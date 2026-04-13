@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { useStore } from '@/state/store'
 import { buildQueueEntries, filterEntries, sortEntries } from '@/lib/workbench'
+import { TIPS } from '@/lib/tips'
 
 export default function CommandPalette() {
   const {
@@ -56,11 +57,11 @@ export default function CommandPalette() {
 
   return (
     <div className="palette-overlay" onClick={close}>
-      <div className="palette" onClick={e => e.stopPropagation()} onKeyDown={handleKeydown}>
+      <div className="palette" data-tip={TIPS.commandPalette} data-tip-below="" onClick={e => e.stopPropagation()} onKeyDown={handleKeydown}>
         <input
           ref={inputRef}
           type="text"
-          placeholder="Jump to project..."
+          placeholder="Type a project name to jump to it... (arrow keys to navigate, Enter to open)"
           value={query}
           onChange={e => setQuery(e.target.value)}
         />

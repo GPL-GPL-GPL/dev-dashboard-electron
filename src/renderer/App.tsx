@@ -5,7 +5,18 @@ import ProjectDetail from './components/ProjectDetail'
 import CommandPalette from './components/CommandPalette'
 import HelpDrawer from './components/HelpDrawer'
 import { HELP_SECTIONS, FILTER_OPTIONS, TIMEFRAME_OPTIONS } from './lib/workbench'
+import { TIPS } from './lib/tips'
 import type { Timeframe } from '@shared/types'
+
+const FILTER_TIPS: Record<string, string> = {
+  all: TIPS.filterAll,
+  attention: TIPS.filterAttention,
+  usage: TIPS.filterUsage,
+  reliability: TIPS.filterReliability,
+  spend: TIPS.filterSpend,
+  launchable: TIPS.filterLaunchable,
+  not_instrumented: TIPS.filterNotInstrumented,
+}
 
 export default function App() {
   const {
@@ -20,7 +31,6 @@ export default function App() {
 
   useEffect(() => { bootstrap() }, [bootstrap])
 
-  // Load actions + telemetry when a project is selected
   const loadActionsFor = useStore(s => s.loadActionsFor)
   const loadTelemetryConfigFor = useStore(s => s.loadTelemetryConfigFor)
 
@@ -31,7 +41,6 @@ export default function App() {
     }
   }, [selectedProject?.slug, settings.viewMode, loadActionsFor, loadTelemetryConfigFor])
 
-  // Keyboard shortcuts
   const handleKeydown = useCallback((e: KeyboardEvent) => {
     const meta = e.ctrlKey || e.metaKey
 
@@ -66,7 +75,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeydown)
   }, [handleKeydown])
 
-  // Stats
   const active = allProjects.filter(p => p.status === 'active').length
   const gitRepos = allProjects.filter(p => p.git.isGit).length
   const totalCommits = allProjects.reduce((s, p) => s + p.git.commitCount, 0)
@@ -76,57 +84,58 @@ export default function App() {
     ? new Date(shellState?.lastScanAt || snapshot?.generatedAt || '').toLocaleTimeString()
     : null
 
-  // Categories for filter tabs
   const categories = [...new Set(allProjects.map(p => p.category))].sort()
   const statuses = [...new Set(allProjects.map(p => p.status))].sort()
 
   return (
     <main className="shell">
-      {/* Header */}
       <header className="header">
         <div>
-          <h1>Dev Dashboard</h1>
-          <div className="sub">Auto-scanned from ~/projects/</div>
+          <h1 data-tip={TIPS.appTitle} data-tip-below="">Dev Dashboard</h1>
+          <div className="sub" data-tip={TIPS.appSubtitle} data-tip-below="" data-tip-left="">Auto-scanned from ~/projects/</div>
         </div>
         <div className="header-right">
           <select
             className="timeframe-select"
+            data-tip={TIPS.timeframeSelect}
+            data-tip-below=""
+            data-tip-right=""
             value={settings.timeframe}
             onChange={e => updateSettings({ timeframe: e.target.value as Timeframe })}
           >
             {TIMEFRAME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <button className="act-btn" onClick={() => refreshPortfolio(true)} disabled={refreshing}>
+          <button className="act-btn" data-tip={TIPS.refreshBtn} data-tip-below="" onClick={() => refreshPortfolio(true)} disabled={refreshing}>
             {refreshing ? 'Refreshing...' : 'Refresh'}
           </button>
-          <button className="act-btn" onClick={() => useStore.setState({ helpOpen: true })}>
+          <button className="act-btn" data-tip={TIPS.helpBtn} data-tip-below="" data-tip-right="" onClick={() => useStore.setState({ helpOpen: true })}>
             Help
           </button>
-          {lastRefresh && <div className="sub">Refreshed {lastRefresh}</div>}
+          {lastRefresh && <div className="sub" data-tip={TIPS.lastRefresh} data-tip-below="" data-tip-right="">Refreshed {lastRefresh}</div>}
         </div>
       </header>
 
-      {/* Stats bar */}
       {allProjects.length > 0 && (
         <div className="stats-bar">
-          <div className="stat-chip"><span className="num">{allProjects.length}</span> projects</div>
-          <div className="stat-chip"><span className="num">{active}</span> active</div>
-          <div className="stat-chip"><span className="num">{gitRepos}</span> git repos</div>
-          <div className="stat-chip"><span className="num">{totalCommits}</span> total commits</div>
-          {dirty > 0 && <div className="stat-chip"><span className="num num--amber">{dirty}</span> dirty</div>}
-          {withWarnings > 0 && <div className="stat-chip"><span className="num num--amber">{withWarnings}</span> warnings</div>}
+          <div className="stat-chip" data-tip={TIPS.statProjects}><span className="num">{allProjects.length}</span> projects</div>
+          <div className="stat-chip" data-tip={TIPS.statActive}><span className="num">{active}</span> active</div>
+          <div className="stat-chip" data-tip={TIPS.statGitRepos}><span className="num">{gitRepos}</span> git repos</div>
+          <div className="stat-chip" data-tip={TIPS.statTotalCommits}><span className="num">{totalCommits}</span> total commits</div>
+          {dirty > 0 && <div className="stat-chip" data-tip={TIPS.statDirty}><span className="num num--amber">{dirty}</span> dirty</div>}
+          {withWarnings > 0 && <div className="stat-chip" data-tip={TIPS.statWarnings}><span className="num num--amber">{withWarnings}</span> warnings</div>}
           {snapshot && snapshot.overview.totalEvents > 0 && (
-            <div className="stat-chip"><span className="num num--accent">{snapshot.overview.totalEvents.toLocaleString()}</span> events tracked</div>
+            <div className="stat-chip" data-tip={TIPS.statEventsTracked}><span className="num num--accent">{snapshot.overview.totalEvents.toLocaleString()}</span> events tracked</div>
           )}
         </div>
       )}
 
-      {/* Search + filter tabs */}
       <div className="filter-bar">
         <input
           type="search"
           className="search-input"
-          placeholder="Search projects..."
+          data-tip={TIPS.searchInput}
+          data-tip-below=""
+          placeholder="Search projects... (press / to focus)"
           value={settings.searchText}
           onChange={e => updateSettings({ searchText: e.target.value })}
         />
@@ -135,6 +144,7 @@ export default function App() {
             <button
               key={o.value}
               className={`filter-btn ${settings.activeFilter === o.value ? 'active' : ''}`}
+              data-tip={FILTER_TIPS[o.value] || o.label}
               onClick={() => updateSettings({ activeFilter: o.value })}
             >
               {o.label}
@@ -144,6 +154,7 @@ export default function App() {
             <button
               key={cat}
               className={`filter-btn ${settings.activeFilter === cat ? 'active' : ''}`}
+              data-tip={TIPS.filterCategory(cat)}
               onClick={() => updateSettings({ activeFilter: settings.activeFilter === cat ? 'all' : cat })}
             >
               {cat}
@@ -153,6 +164,7 @@ export default function App() {
             <button
               key={s}
               className={`filter-btn ${settings.activeFilter === `status:${s}` ? 'active' : ''}`}
+              data-tip={TIPS.filterStatus(s)}
               onClick={() => updateSettings({ activeFilter: settings.activeFilter === `status:${s}` ? 'all' : `status:${s}` })}
             >
               {s}
@@ -168,7 +180,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Main content */}
       {settings.viewMode === 'project' && selectedProject ? (
         <ProjectDetail />
       ) : loading && !snapshot ? (
@@ -178,7 +189,7 @@ export default function App() {
       ) : sortedEntries.length === 0 ? (
         <div className="empty-msg">
           No matching projects.
-          <button className="act-btn" onClick={() => updateSettings({ activeFilter: 'all', searchText: '' })}>Reset filters</button>
+          <button className="act-btn" data-tip="Clears the current search text and filter, returning you to the full unfiltered project grid." onClick={() => updateSettings({ activeFilter: 'all', searchText: '' })}>Reset filters</button>
         </div>
       ) : (
         <CardGrid entries={sortedEntries} />
