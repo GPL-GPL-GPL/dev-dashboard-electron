@@ -12,7 +12,7 @@ function createWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 640,
     show: false,
-    backgroundColor: '#f3f5f8',
+    backgroundColor: '#0B0B0C',
     autoHideMenuBar: true,
     titleBarStyle: 'default',
     webPreferences: {
