@@ -428,19 +428,53 @@ button, input, select, textarea { font: inherit; }
 /* ---- Grouped view ---- */
 .grouped-view { display: grid; gap: 20px; }
 
+/* -- Group toolbar -- */
 .group-toolbar {
-  display: flex; gap: 8px; align-items: center;
-  padding: 12px 16px; border-radius: 12px;
+  display: flex; gap: 10px; align-items: stretch;
+  padding: 14px 16px; border-radius: 12px;
   background: var(--bg-card); border: 1px solid var(--border);
 }
+.group-toolbar__input-wrap {
+  flex: 1; display: flex; flex-direction: column; gap: 2px;
+}
+.group-toolbar__hint {
+  font-size: 11px; color: var(--text-muted); padding-left: 2px;
+}
 .group-name-input {
-  flex: 1; padding: 6px 12px; border-radius: 6px;
+  width: 100%; padding: 8px 12px; border-radius: 6px;
   border: 1px solid var(--border); background: var(--bg-input);
-  color: var(--text-primary); font-size: 13px;
+  color: var(--text-primary); font-size: 14px;
 }
 .group-name-input::placeholder { color: var(--text-muted); }
 .group-name-input:focus { outline: none; border-color: var(--accent); }
 
+.group-create-btn {
+  padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg-surface); color: var(--text-muted);
+  font-size: 13px; font-weight: 500; cursor: not-allowed;
+  white-space: nowrap; transition: all 0.15s;
+}
+.group-create-btn--ready {
+  cursor: pointer; border-color: var(--accent); color: var(--accent);
+  background: var(--accent-dim);
+}
+.group-create-btn--ready:hover {
+  background: rgba(0, 229, 160, 0.15); color: var(--accent-hover);
+}
+
+/* -- Group onboarding -- */
+.group-onboarding {
+  padding: 28px 24px; border-radius: 12px;
+  border: 2px dashed var(--border); text-align: center;
+}
+.group-onboarding h3 {
+  font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px;
+}
+.group-onboarding p {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.7; max-width: 540px; margin: 4px auto;
+}
+
+/* -- Group containers -- */
 .group-container {
   border-radius: 12px; border: 2px solid var(--border);
   background: var(--bg-primary); padding: 16px;
@@ -453,9 +487,12 @@ button, input, select, textarea { font: inherit; }
 
 .group-header {
   display: flex; justify-content: space-between; align-items: center;
-  gap: 12px; margin-bottom: 12px;
+  gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
 }
-.group-header__left { display: flex; align-items: center; gap: 10px; }
+.group-header__left {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  flex-wrap: wrap;
+}
 .group-header__right { display: flex; gap: 6px; }
 
 .group-collapse-btn {
@@ -463,13 +500,14 @@ button, input, select, textarea { font: inherit; }
   border: 1px solid var(--border); background: var(--bg-card);
   color: var(--text-secondary); cursor: pointer; font-size: 16px;
   display: flex; align-items: center; justify-content: center;
-  transition: all 0.15s;
+  flex-shrink: 0; transition: all 0.15s;
 }
 .group-collapse-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
 .group-name {
   font-size: 16px; font-weight: 600; color: var(--text-primary);
   letter-spacing: -0.01em; cursor: default;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .group-name-edit {
   font-size: 16px; font-weight: 600; padding: 2px 8px;
@@ -479,39 +517,95 @@ button, input, select, textarea { font: inherit; }
 .group-name-edit:focus { outline: none; }
 
 .group-count {
-  font-size: 12px; color: var(--text-muted);
+  font-size: 12px; color: var(--text-muted); white-space: nowrap;
 }
-.group-count strong { color: var(--accent); }
+
+.group-master-label {
+  font-size: 12px; color: var(--purple); white-space: nowrap;
+}
+.group-master-label strong { color: var(--text-primary); }
+
+.group-no-master {
+  font-size: 11px; color: var(--amber); font-style: italic; white-space: nowrap;
+}
 
 .group-empty {
   grid-column: 1 / -1; padding: 32px; text-align: center;
   border-radius: 8px; border: 2px dashed var(--border);
   color: var(--text-muted); font-size: 13px;
 }
+.group-empty strong { display: block; margin-bottom: 4px; color: var(--text-secondary); }
 
-/* Card controls (tracking + master + drag) */
-.card-controls {
-  display: flex; gap: 6px; align-items: center;
-  margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+/* Cards inside grouped view lose padding (role-bar + card-body handle it) */
+.grouped-view .card {
+  padding: 0; cursor: default; overflow: hidden;
 }
-.control-btn {
-  padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border);
+.grouped-view .card .actions {
+  padding: 0 14px 12px;
+}
+
+/* -- Card role bar (tracking + master + drag) -- */
+.card-role-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border);
+  background: var(--bg-surface); border-radius: 10px 10px 0 0;
+  min-width: 0;
+}
+.card-role-bar__left {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0;
+}
+
+/* Role toggle buttons */
+.role-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
   background: transparent; color: var(--text-muted); cursor: pointer;
-  font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
-  font-weight: 500; transition: all 0.15s;
+  font-size: 12px; font-weight: 500; transition: all 0.15s;
+  white-space: nowrap;
 }
-.control-btn:hover { border-color: var(--border-hover); color: var(--text-secondary); }
-.control-btn--active {
-  background: var(--accent-dim); border-color: var(--accent); color: var(--accent);
+.role-toggle:hover { border-color: var(--border-hover); color: var(--text-secondary); }
+
+.role-toggle__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-muted); flex-shrink: 0;
+  transition: background 0.15s;
 }
-.control-btn--master {
-  background: var(--purple-dim); border-color: var(--purple); color: var(--purple);
+
+/* Tracked state */
+.role-toggle--tracked {
+  border-color: var(--accent); color: var(--accent); background: var(--accent-dim);
 }
+.role-toggle--tracked .role-toggle__dot { background: var(--accent); }
+.role-toggle--tracked:hover { background: rgba(0, 229, 160, 0.15); }
+
+/* Untracked state */
+.role-toggle--untracked { border-color: var(--border); color: var(--text-muted); }
+.role-toggle--untracked .role-toggle__dot { background: var(--text-muted); }
+
+/* Master/current state */
+.role-toggle--master {
+  border-color: var(--purple); color: var(--purple); background: var(--purple-dim);
+}
+.role-toggle--master .role-toggle__dot { background: var(--purple); }
+.role-toggle--master:hover { background: rgba(167, 139, 250, 0.15); }
+
+/* Legacy state */
+.role-toggle--legacy { border-color: var(--border); color: var(--text-muted); }
+.role-toggle--legacy .role-toggle__dot { background: var(--text-muted); }
+
+/* Drag handle */
 .drag-handle {
-  margin-left: auto; cursor: grab; color: var(--text-muted);
-  font-size: 14px; padding: 2px 6px; user-select: none;
+  cursor: grab; color: var(--text-muted);
+  font-size: 13px; padding: 2px 8px; user-select: none;
+  white-space: nowrap; flex-shrink: 0;
 }
+.drag-handle:hover { color: var(--text-secondary); }
 .drag-handle:active { cursor: grabbing; }
+
+/* Card body (clickable area below role bar) */
+.card-body {
+  cursor: pointer; padding: 12px 14px 8px;
+}
 
 /* Card state modifiers */
 .card--dragging { opacity: 0.4; transform: scale(0.97); }
@@ -520,10 +614,11 @@ button, input, select, textarea { font: inherit; }
 .card--untracked:hover { opacity: 0.85; }
 
 .master-badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0;
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  border-radius: 4px; flex-shrink: 0;
   background: var(--purple-dim); color: var(--purple);
-  font-size: 10px; font-weight: 700;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .tracked-badge {
   font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em;

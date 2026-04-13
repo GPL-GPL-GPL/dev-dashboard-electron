@@ -30,19 +30,14 @@ export default function GroupedView({ entries }: Props) {
 
   const groups = settings.groups
   const trackedSet = new Set(settings.trackedSlugs)
-
-  // Slugs already placed in a group
   const groupedSlugs = new Set(groups.flatMap(g => g.projectSlugs))
-
-  // Entries by slug for quick lookup
   const entryBySlug = new Map(entries.map(e => [e.project.slug, e]))
-
-  // Ungrouped entries = not in any group
   const ungrouped = entries.filter(e => !groupedSlugs.has(e.project.slug))
 
-  // Drag handlers
-  const onDragStart = useCallback((slug: string) => {
+  const onDragStart = useCallback((e: React.DragEvent, slug: string) => {
     setDragSlug(slug)
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', slug)
   }, [])
 
   const onDragEnd = useCallback(() => {
@@ -56,15 +51,15 @@ export default function GroupedView({ entries }: Props) {
     setDropTarget(targetId)
   }, [])
 
-  const onDragLeave = useCallback(() => {
+  const onDragLeave = useCallback((e: React.DragEvent) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return
     setDropTarget(null)
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent, groupId: string | null) => {
     e.preventDefault()
-    if (dragSlug) {
-      moveToGroup(dragSlug, groupId)
-    }
+    const slug = dragSlug || e.dataTransfer.getData('text/plain')
+    if (slug) moveToGroup(slug, groupId)
     setDragSlug(null)
     setDropTarget(null)
   }, [dragSlug, moveToGroup])
@@ -91,90 +86,90 @@ export default function GroupedView({ entries }: Props) {
         key={p.slug}
         className={`card ${hasWarnings ? 'has-warnings' : ''} ${isDragging ? 'card--dragging' : ''} ${isMaster ? 'card--master' : ''} ${!isTracked && trackedSet.size > 0 ? 'card--untracked' : ''}`}
         draggable
-        onDragStart={() => onDragStart(p.slug)}
+        onDragStart={e => onDragStart(e, p.slug)}
         onDragEnd={onDragEnd}
-        onClick={() => openProjectBySlug(p.slug)}
       >
-        {/* Tracking + master controls */}
-        <div className="card-controls" onClick={e => e.stopPropagation()}>
-          <button
-            className={`control-btn ${isTracked ? 'control-btn--active' : ''}`}
-            data-tip={isTracked
-              ? 'TRACKED: This project is marked for active tracking. It will always be visible and prioritized in your dashboard. Click to untrack.'
-              : 'UNTRACKED: This project is not being actively tracked. Click to mark it as tracked -- tracked projects stay visible and get priority in your workflow.'}
-            onClick={() => toggleTracked(p.slug)}
-          >
-            {isTracked ? 'Tracked' : 'Track'}
-          </button>
-          {inGroup && (
+        {/* Role bar -- big, clear, always visible */}
+        <div className="card-role-bar" onClick={e => e.stopPropagation()}>
+          <div className="card-role-bar__left">
             <button
-              className={`control-btn ${isMaster ? 'control-btn--master' : ''}`}
-              data-tip={isMaster
-                ? 'MASTER PROJECT: This is the current/canonical version within this group. Other projects in this group are older versions or variants. Click to unset as master.'
-                : 'Click to designate this as the MASTER project for this group. The master is the current, canonical version -- other projects in the group are treated as older versions or variants of this one.'}
-              onClick={() => setMaster(inGroup.id, isMaster ? null : p.slug)}
+              className={`role-toggle ${isTracked ? 'role-toggle--tracked' : 'role-toggle--untracked'}`}
+              data-tip={isTracked
+                ? 'ACTIVELY TRACKED -- this project gets priority visibility. Click to stop tracking.'
+                : 'NOT TRACKED -- click to start tracking this project. Tracked projects stay visible and untracked ones fade out.'}
+              onClick={() => toggleTracked(p.slug)}
             >
-              {isMaster ? 'Master' : 'Set master'}
+              <span className="role-toggle__dot" />
+              {isTracked ? 'Tracked' : 'Not tracked'}
             </button>
-          )}
-          <span className="drag-handle" data-tip="Drag this card to move it into a group, out of a group, or between groups. Drop it on a group header or on the 'Ungrouped' section.">
-            &#x2630;
+            {inGroup && (
+              <button
+                className={`role-toggle ${isMaster ? 'role-toggle--master' : 'role-toggle--legacy'}`}
+                data-tip={isMaster
+                  ? 'CURRENT VERSION -- this is the canonical project in this group. Click to unmark.'
+                  : 'LEGACY / VARIANT -- click to promote this to the current version for this group. The previous master (if any) becomes a legacy version.'}
+                onClick={() => setMaster(inGroup.id, isMaster ? null : p.slug)}
+              >
+                <span className="role-toggle__dot" />
+                {isMaster ? 'Current version' : 'Legacy / variant'}
+              </button>
+            )}
+          </div>
+          <span
+            className="drag-handle"
+            data-tip="Grab here and drag this card into a group, between groups, or back to Ungrouped."
+          >
+            &#x2630; drag
           </span>
         </div>
 
-        <div className="card-head">
-          <div className="card-title">
-            <span className={`status-dot ${p.status}`} data-tip={TIPS.statusDot(p.status)} />
-            {isMaster && <span className="master-badge" data-tip="This is the master (canonical) version within its group.">M</span>}
-            {p.name}
+        {/* Card content -- clickable to open detail */}
+        <div className="card-body" onClick={() => openProjectBySlug(p.slug)}>
+          <div className="card-head">
+            <div className="card-title">
+              <span className={`status-dot ${p.status}`} data-tip={TIPS.statusDot(p.status)} />
+              {isMaster && <span className="master-badge" data-tip="Current/canonical version in this group.">CURRENT</span>}
+              {p.name}
+            </div>
+            <div className="card-badges">
+              {isTracked && <span className="tracked-badge">tracked</span>}
+              <span className={`card-category cat-${p.category.toLowerCase().replace(/\s+/g, '-')}`} data-tip={TIPS.categoryBadge(p.category)} data-tip-right="">
+                {p.category}
+              </span>
+            </div>
           </div>
-          <div className="card-badges">
-            {isTracked && <span className="tracked-badge" data-tip="This project is actively tracked. It will always appear in your dashboard and gets auto-updated during refresh.">tracked</span>}
-            <span className={`card-category cat-${p.category.toLowerCase().replace(/\s+/g, '-')}`} data-tip={TIPS.categoryBadge(p.category)} data-tip-right="">
-              {p.category}
-            </span>
-          </div>
+
+          {p.description && <div className="card-desc">{p.description}</div>}
+
+          {p.tech.length > 0 && (
+            <div className="tech-row">
+              {p.tech.slice(0, 5).map(t => (
+                <span key={t} className="tech-tag" data-tip={TIPS.techTag(t)}>{t}</span>
+              ))}
+              {p.tech.length > 5 && <span className="tech-tag">+{p.tech.length - 5}</span>}
+            </div>
+          )}
+
+          {g.isGit ? (
+            <div className="git-row">
+              <span className="git-branch" data-tip={TIPS.gitBranch(g.branch)}>{g.branch}</span>
+              <span className="git-ago" data-tip={TIPS.gitCommitAgo(g.commitAgo)}>{g.commitAgo}</span>
+              {g.dirtyFiles > 0 && <span className="git-dirty" data-tip={TIPS.gitDirty(g.dirtyFiles)}>{g.dirtyFiles} dirty</span>}
+            </div>
+          ) : (
+            <div className="no-git" data-tip={TIPS.noGit}>No git repository</div>
+          )}
+
+          {hasAnalytics && (w.totalEvents > 0 || w.totalCostUsd > 0) && (
+            <div className="analytics-row">
+              <span className="analytics-chip analytics-chip--accent">{formatCompactCount(w.totalEvents)} events</span>
+              {w.totalCostUsd > 0 && <span className="analytics-chip analytics-chip--blue">{formatCurrency(w.totalCostUsd)}</span>}
+              {w.errorCount > 0 && <span className="analytics-chip analytics-chip--red">{formatCount(w.errorCount)} failures</span>}
+            </div>
+          )}
         </div>
 
-        {p.description && <div className="card-desc">{p.description}</div>}
-
-        {p.tech.length > 0 && (
-          <div className="tech-row">
-            {p.tech.slice(0, 5).map(t => (
-              <span key={t} className="tech-tag" data-tip={TIPS.techTag(t)}>{t}</span>
-            ))}
-            {p.tech.length > 5 && <span className="tech-tag">+{p.tech.length - 5}</span>}
-          </div>
-        )}
-
-        {g.isGit ? (
-          <div className="git-row">
-            <span className="git-branch" data-tip={TIPS.gitBranch(g.branch)}>{g.branch}</span>
-            <span className="git-ago" data-tip={TIPS.gitCommitAgo(g.commitAgo)}>{g.commitAgo}</span>
-            {g.dirtyFiles > 0 && <span className="git-dirty" data-tip={TIPS.gitDirty(g.dirtyFiles)}>{g.dirtyFiles} dirty</span>}
-          </div>
-        ) : (
-          <div className="no-git" data-tip={TIPS.noGit}>No git repository</div>
-        )}
-
-        {hasAnalytics && (w.totalEvents > 0 || w.totalCostUsd > 0) && (
-          <div className="analytics-row">
-            <span className="analytics-chip analytics-chip--accent" data-tip={TIPS.analyticsEvents(formatCompactCount(w.totalEvents), settings.timeframe)}>
-              {formatCompactCount(w.totalEvents)} events
-            </span>
-            {w.totalCostUsd > 0 && (
-              <span className="analytics-chip analytics-chip--blue" data-tip={TIPS.analyticsSpend(formatCurrency(w.totalCostUsd), settings.timeframe)}>
-                {formatCurrency(w.totalCostUsd)}
-              </span>
-            )}
-            {w.errorCount > 0 && (
-              <span className="analytics-chip analytics-chip--red" data-tip={TIPS.analyticsFailures(formatCount(w.errorCount), settings.timeframe)}>
-                {formatCount(w.errorCount)} failures
-              </span>
-            )}
-          </div>
-        )}
-
+        {/* Quick actions */}
         <div className="actions" onClick={e => e.stopPropagation()}>
           {p.stats.exists !== false && shellState?.capabilityStatus?.editorAvailable && (
             <button className="act-btn primary" data-tip={TIPS.actionCode} disabled={Boolean(actionBusyKey)} onClick={() => triggerAction(p.slug, 'open_code')}>Code</button>
@@ -194,26 +189,41 @@ export default function GroupedView({ entries }: Props) {
     <div className="grouped-view">
       {/* Create group bar */}
       <div className="group-toolbar">
-        <input
-          className="group-name-input"
-          type="text"
-          placeholder="New group name..."
-          value={newGroupName}
-          data-tip="Type a name and click 'Create Group' to make a new group. Groups let you organize related projects together -- for example, all versions of the same app, or all projects for a client. You can then drag project cards into the group."
-          data-tip-below=""
-          data-tip-left=""
-          onChange={e => setNewGroupName(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') handleCreateGroup() }}
-        />
+        <div className="group-toolbar__input-wrap">
+          <input
+            className="group-name-input"
+            type="text"
+            placeholder="Type a group name (e.g. 'Travel App Versions', 'Client Work')..."
+            value={newGroupName}
+            data-tip="Type a name for your new group, then press Enter or click the button. Groups let you organize related projects -- old versions alongside the current one, or projects that belong to the same product."
+            data-tip-below=""
+            data-tip-left=""
+            onChange={e => setNewGroupName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') handleCreateGroup() }}
+          />
+          {!newGroupName.trim() && (
+            <span className="group-toolbar__hint">Type a name above to create a new group</span>
+          )}
+        </div>
         <button
-          className="act-btn primary"
-          data-tip="Creates a new empty group with the name you typed. After creating it, drag project cards into the group to organize them. You can rename or delete groups later."
+          className={`group-create-btn ${newGroupName.trim() ? 'group-create-btn--ready' : ''}`}
+          data-tip={newGroupName.trim()
+            ? `Click to create a group named "${newGroupName.trim()}". You can then drag project cards into it.`
+            : 'Type a group name in the input field first. The button activates once you have a name.'}
           disabled={!newGroupName.trim()}
           onClick={handleCreateGroup}
         >
-          Create Group
+          {newGroupName.trim() ? `Create "${newGroupName.trim()}"` : 'Create Group'}
         </button>
       </div>
+
+      {groups.length === 0 && (
+        <div className="group-onboarding">
+          <h3>No groups yet</h3>
+          <p>Type a group name above and press Enter. Then drag project cards from below into your groups.</p>
+          <p>Use groups to organize related projects -- for example, put all versions of your travel app into one group, then mark the current version as "Current" and the rest as "Legacy".</p>
+        </div>
+      )}
 
       {/* Groups */}
       {groups.map(group => {
@@ -235,7 +245,7 @@ export default function GroupedView({ entries }: Props) {
               <div className="group-header__left">
                 <button
                   className="group-collapse-btn"
-                  data-tip={group.collapsed ? 'Click to expand this group and show all its project cards.' : 'Click to collapse this group and hide the project cards. The group header stays visible.'}
+                  data-tip={group.collapsed ? 'Expand this group' : 'Collapse this group'}
                   onClick={() => toggleGroupCollapsed(group.id)}
                 >
                   {group.collapsed ? '+' : '-'}
@@ -250,42 +260,36 @@ export default function GroupedView({ entries }: Props) {
                     onKeyDown={e => { if (e.key === 'Enter') { renameGroup(group.id, (e.target as HTMLInputElement).value.trim() || group.name); setEditingGroupId(null) } if (e.key === 'Escape') setEditingGroupId(null) }}
                   />
                 ) : (
-                  <h2
-                    className="group-name"
-                    data-tip={`Group: "${group.name}"\n\nDrag project cards here to add them to this group. Groups help you organize related projects -- for example, multiple versions of the same app, or projects that share a codebase.\n\n${masterEntry ? `Master project: ${masterEntry.project.name}` : 'No master project set. Click "Set master" on a card to designate the canonical version.'}\n\n${groupEntries.length} project${groupEntries.length === 1 ? '' : 's'} in this group.`}
-                    onDoubleClick={() => setEditingGroupId(group.id)}
-                  >
+                  <h2 className="group-name" onDoubleClick={() => setEditingGroupId(group.id)}>
                     {group.name}
                   </h2>
                 )}
-                <span className="group-count" data-tip={`This group contains ${groupEntries.length} project${groupEntries.length === 1 ? '' : 's'}. ${masterEntry ? `The master project is "${masterEntry.project.name}".` : 'No master project has been designated yet.'}`}>
+                <span className="group-count">
                   {groupEntries.length} project{groupEntries.length === 1 ? '' : 's'}
-                  {masterEntry && <> -- master: <strong>{masterEntry.project.name}</strong></>}
                 </span>
+                {masterEntry && (
+                  <span className="group-master-label" data-tip={`"${masterEntry.project.name}" is the current/canonical version in this group. Other projects here are older versions or variants.`}>
+                    Current: <strong>{masterEntry.project.name}</strong>
+                  </span>
+                )}
+                {!masterEntry && groupEntries.length > 0 && (
+                  <span className="group-no-master" data-tip="No project has been designated as the current version yet. Click 'Legacy / variant' on a card inside this group to promote it to 'Current version'.">
+                    No current version set
+                  </span>
+                )}
               </div>
               <div className="group-header__right">
-                <button
-                  className="act-btn"
-                  data-tip="Rename this group. Double-click the group name to rename it inline."
-                  onClick={() => setEditingGroupId(group.id)}
-                >
-                  Rename
-                </button>
-                <button
-                  className="act-btn"
-                  data-tip="Delete this group. The projects inside will return to the 'Ungrouped' section below. No project data is lost -- only the grouping is removed."
-                  onClick={() => deleteGroup(group.id)}
-                >
-                  Delete
-                </button>
+                <button className="act-btn" onClick={() => setEditingGroupId(group.id)}>Rename</button>
+                <button className="act-btn" data-tip="Delete this group. Projects return to Ungrouped -- nothing is lost." onClick={() => deleteGroup(group.id)}>Delete</button>
               </div>
             </div>
 
             {!group.collapsed && (
               <div className="grid">
                 {groupEntries.length === 0 ? (
-                  <div className="group-empty" data-tip="This group is empty. Drag project cards from the 'Ungrouped' section or from other groups to add them here.">
-                    Drag projects here
+                  <div className="group-empty">
+                    <strong>Empty group</strong>
+                    <p>Drag project cards here from below to add them.</p>
                   </div>
                 ) : (
                   groupEntries.map(entry => renderCard(entry, group))
@@ -305,17 +309,19 @@ export default function GroupedView({ entries }: Props) {
       >
         <div className="group-header">
           <div className="group-header__left">
-            <h2
-              className="group-name"
-              data-tip="Projects that have not been placed into any group appear here. Drag them into a group above to organize them. You can also leave them here -- ungrouped projects still show up in the dashboard and can be tracked independently."
-            >
-              Ungrouped
-            </h2>
+            <h2 className="group-name">Ungrouped</h2>
             <span className="group-count">{ungrouped.length} project{ungrouped.length === 1 ? '' : 's'}</span>
           </div>
         </div>
         <div className="grid">
-          {ungrouped.map(entry => renderCard(entry, null))}
+          {ungrouped.length === 0 ? (
+            <div className="group-empty">
+              <strong>All projects are in groups</strong>
+              <p>Drag a card here to remove it from its group.</p>
+            </div>
+          ) : (
+            ungrouped.map(entry => renderCard(entry, null))
+          )}
         </div>
       </div>
     </div>
