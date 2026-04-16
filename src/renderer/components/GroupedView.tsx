@@ -72,6 +72,31 @@ export default function GroupedView({ entries }: Props) {
     setNewGroupName('')
   }, [newGroupName, createGroup])
 
+  // Collect all unique tech across group members
+  const groupTechSummary = (groupEntries: QueueEntry[]) => {
+    const techs = new Map<string, number>()
+    for (const e of groupEntries) {
+      for (const t of e.project.tech) {
+        techs.set(t, (techs.get(t) ?? 0) + 1)
+      }
+    }
+    return [...techs.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([t]) => t)
+  }
+
+  // Most recent commit across group members
+  const groupLastActivity = (groupEntries: QueueEntry[]) => {
+    let latest = ''
+    for (const e of groupEntries) {
+      if (e.project.git.commitAgo && (!latest || e.project.git.commitDate > latest)) {
+        latest = e.project.git.commitAgo
+      }
+    }
+    return latest
+  }
+
   const renderCard = (entry: QueueEntry, inGroup: ProjectGroup | null) => {
     const { project: p, aggregate: agg } = entry
     const g = p.git
@@ -186,6 +211,163 @@ export default function GroupedView({ entries }: Props) {
     )
   }
 
+  const renderGroupCard = (group: ProjectGroup) => {
+    const allGroupEntries = group.projectSlugs
+      .map(s => entryBySlug.get(s))
+      .filter((e): e is QueueEntry => e != null)
+    const inactiveSet = new Set(group.inactiveSlugs ?? [])
+    const inactiveCount = allGroupEntries.filter(e => inactiveSet.has(e.project.slug)).length
+    const activeCount = allGroupEntries.length - inactiveCount
+    const visibleEntries = group.hideInactive
+      ? allGroupEntries.filter(e => !inactiveSet.has(e.project.slug))
+      : allGroupEntries
+    const isDropping = dropTarget === group.id
+    const techs = groupTechSummary(allGroupEntries)
+    const lastActivity = groupLastActivity(allGroupEntries)
+
+    if (group.collapsed) {
+      // Collapsed: render as a card-sized item in the grid
+      return (
+        <div
+          key={group.id}
+          className={`group-card group-card--collapsed ${isDropping ? 'group-card--drop-target' : ''}`}
+          onDragOver={e => onDragOver(e, group.id)}
+          onDragLeave={onDragLeave}
+          onDrop={e => onDrop(e, group.id)}
+        >
+          <div className="group-card__header" onClick={e => e.stopPropagation()}>
+            <div className="group-card__header-left">
+              <button
+                className="group-collapse-btn"
+                data-tip="Expand this group (Alt+click to expand/collapse all groups)"
+                onClick={e => toggleGroupCollapsed(group.id, e.altKey)}
+              >
+                +
+              </button>
+              {editingGroupId === group.id ? (
+                <input
+                  ref={editRef}
+                  className="group-name-edit"
+                  defaultValue={group.name}
+                  autoFocus
+                  onBlur={e => { renameGroup(group.id, e.target.value.trim() || group.name); setEditingGroupId(null) }}
+                  onKeyDown={e => { if (e.key === 'Enter') { renameGroup(group.id, (e.target as HTMLInputElement).value.trim() || group.name); setEditingGroupId(null) } if (e.key === 'Escape') setEditingGroupId(null) }}
+                />
+              ) : (
+                <h3 className="group-card__name" onDoubleClick={() => setEditingGroupId(group.id)}>
+                  {group.name}
+                </h3>
+              )}
+            </div>
+            <div className="group-card__actions">
+              <button className="act-btn" onClick={() => setEditingGroupId(group.id)}>Rename</button>
+              <button className="act-btn" data-tip="Delete this group. Projects return to Ungrouped." onClick={() => deleteGroup(group.id)}>Delete</button>
+            </div>
+          </div>
+
+          <div className="group-card__body" onClick={() => toggleGroupCollapsed(group.id)}>
+            <div className="group-card__summary">
+              <span className="group-card__count">{activeCount} active</span>
+              {inactiveCount > 0 && <span className="group-card__count group-card__count--muted">{inactiveCount} inactive</span>}
+            </div>
+
+            {techs.length > 0 && (
+              <div className="tech-row">
+                {techs.map(t => (
+                  <span key={t} className="tech-tag">{t}</span>
+                ))}
+              </div>
+            )}
+
+            {lastActivity && (
+              <div className="git-row">
+                <span className="git-ago">Latest: {lastActivity}</span>
+              </div>
+            )}
+
+            <div className="group-card__expand-hint">Click to expand</div>
+          </div>
+        </div>
+      )
+    }
+
+    // Expanded: spans full grid width, contains nested cards
+    return (
+      <div
+        key={group.id}
+        className={`group-card group-card--expanded ${isDropping ? 'group-card--drop-target' : ''}`}
+        onDragOver={e => onDragOver(e, group.id)}
+        onDragLeave={onDragLeave}
+        onDrop={e => onDrop(e, group.id)}
+      >
+        <div className="group-card__header" onClick={e => e.stopPropagation()}>
+          <div className="group-card__header-left">
+            <button
+              className="group-collapse-btn"
+              data-tip="Collapse this group (Alt+click to expand/collapse all groups)"
+              onClick={e => toggleGroupCollapsed(group.id, e.altKey)}
+            >
+              -
+            </button>
+            {editingGroupId === group.id ? (
+              <input
+                ref={editRef}
+                className="group-name-edit"
+                defaultValue={group.name}
+                autoFocus
+                onBlur={e => { renameGroup(group.id, e.target.value.trim() || group.name); setEditingGroupId(null) }}
+                onKeyDown={e => { if (e.key === 'Enter') { renameGroup(group.id, (e.target as HTMLInputElement).value.trim() || group.name); setEditingGroupId(null) } if (e.key === 'Escape') setEditingGroupId(null) }}
+              />
+            ) : (
+              <h3 className="group-card__name" onDoubleClick={() => setEditingGroupId(group.id)}>
+                {group.name}
+              </h3>
+            )}
+            <span className="group-count">
+              {activeCount} active{inactiveCount > 0 ? `, ${inactiveCount} inactive` : ''}
+            </span>
+            {inactiveCount > 0 && (
+              <button
+                className={`role-toggle role-toggle--hide-inactive ${group.hideInactive ? 'role-toggle--hiding' : ''}`}
+                data-tip={group.hideInactive
+                  ? `${inactiveCount} inactive project${inactiveCount === 1 ? '' : 's'} hidden. Click to show them.`
+                  : `Click to hide ${inactiveCount} inactive project${inactiveCount === 1 ? '' : 's'} in this group.`}
+                onClick={() => toggleHideInactive(group.id)}
+              >
+                <span className="role-toggle__dot" />
+                {group.hideInactive ? `Show ${inactiveCount} hidden` : 'Hide inactive'}
+              </button>
+            )}
+          </div>
+          <div className="group-card__actions">
+            <button className="act-btn" onClick={() => setEditingGroupId(group.id)}>Rename</button>
+            <button className="act-btn" data-tip="Delete this group. Projects return to Ungrouped." onClick={() => deleteGroup(group.id)}>Delete</button>
+          </div>
+        </div>
+
+        <div className="group-card__grid">
+          {visibleEntries.length === 0 ? (
+            <div className="group-empty">
+              {allGroupEntries.length === 0 ? (
+                <>
+                  <strong>Empty group</strong>
+                  <p>Drag project cards here to add them.</p>
+                </>
+              ) : (
+                <>
+                  <strong>All projects hidden</strong>
+                  <p>All {inactiveCount} project{inactiveCount === 1 ? '' : 's'} in this group {inactiveCount === 1 ? 'is' : 'are'} inactive and hidden.</p>
+                </>
+              )}
+            </div>
+          ) : (
+            visibleEntries.map(entry => renderCard(entry, group))
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="grouped-view">
       {/* Create group bar */}
@@ -194,9 +376,9 @@ export default function GroupedView({ entries }: Props) {
           <input
             className="group-name-input"
             type="text"
-            placeholder="Type a group name (e.g. 'Travel App Versions', 'Client Work')..."
+            placeholder="Type a group name (e.g. 'Dashboard Versions', 'Client Work')..."
             value={newGroupName}
-            data-tip="Type a name for your new group, then press Enter or click the button. Groups let you organize related projects -- old versions alongside the current one, or projects that belong to the same product."
+            data-tip="Type a name for your new group, then press Enter or click the button."
             data-tip-below=""
             data-tip-left=""
             onChange={e => setNewGroupName(e.target.value)}
@@ -226,121 +408,15 @@ export default function GroupedView({ entries }: Props) {
         </div>
       )}
 
-      {/* Groups */}
-      {groups.map(group => {
-        const allGroupEntries = group.projectSlugs
-          .map(s => entryBySlug.get(s))
-          .filter((e): e is QueueEntry => e != null)
-        const inactiveSet = new Set(group.inactiveSlugs ?? [])
-        const inactiveCount = allGroupEntries.filter(e => inactiveSet.has(e.project.slug)).length
-        const activeCount = allGroupEntries.length - inactiveCount
-        const visibleEntries = group.hideInactive
-          ? allGroupEntries.filter(e => !inactiveSet.has(e.project.slug))
-          : allGroupEntries
-        const isDropping = dropTarget === group.id
-
-        return (
-          <div
-            key={group.id}
-            className={`group-container ${isDropping ? 'group-container--drop-target' : ''}`}
-            onDragOver={e => onDragOver(e, group.id)}
-            onDragLeave={onDragLeave}
-            onDrop={e => onDrop(e, group.id)}
-          >
-            <div className="group-header">
-              <div className="group-header__left">
-                <button
-                  className="group-collapse-btn"
-                  data-tip={group.collapsed ? 'Expand this group' : 'Collapse this group'}
-                  onClick={() => toggleGroupCollapsed(group.id)}
-                >
-                  {group.collapsed ? '+' : '-'}
-                </button>
-                {editingGroupId === group.id ? (
-                  <input
-                    ref={editRef}
-                    className="group-name-edit"
-                    defaultValue={group.name}
-                    autoFocus
-                    onBlur={e => { renameGroup(group.id, e.target.value.trim() || group.name); setEditingGroupId(null) }}
-                    onKeyDown={e => { if (e.key === 'Enter') { renameGroup(group.id, (e.target as HTMLInputElement).value.trim() || group.name); setEditingGroupId(null) } if (e.key === 'Escape') setEditingGroupId(null) }}
-                  />
-                ) : (
-                  <h2 className="group-name" onDoubleClick={() => setEditingGroupId(group.id)}>
-                    {group.name}
-                  </h2>
-                )}
-                <span className="group-count">
-                  {activeCount} active{inactiveCount > 0 ? `, ${inactiveCount} inactive` : ''}{' '}
-                  ({allGroupEntries.length} total)
-                </span>
-                {inactiveCount > 0 && (
-                  <button
-                    className={`role-toggle role-toggle--hide-inactive ${group.hideInactive ? 'role-toggle--hiding' : ''}`}
-                    data-tip={group.hideInactive
-                      ? `${inactiveCount} inactive project${inactiveCount === 1 ? '' : 's'} hidden. Click to show them.`
-                      : `Click to hide ${inactiveCount} inactive project${inactiveCount === 1 ? '' : 's'} in this group.`}
-                    onClick={() => toggleHideInactive(group.id)}
-                  >
-                    <span className="role-toggle__dot" />
-                    {group.hideInactive ? `Show ${inactiveCount} hidden` : 'Hide inactive'}
-                  </button>
-                )}
-              </div>
-              <div className="group-header__right">
-                <button className="act-btn" onClick={() => setEditingGroupId(group.id)}>Rename</button>
-                <button className="act-btn" data-tip="Delete this group. Projects return to Ungrouped -- nothing is lost." onClick={() => deleteGroup(group.id)}>Delete</button>
-              </div>
-            </div>
-
-            {!group.collapsed && (
-              <div className="grid">
-                {visibleEntries.length === 0 ? (
-                  <div className="group-empty">
-                    {allGroupEntries.length === 0 ? (
-                      <>
-                        <strong>Empty group</strong>
-                        <p>Drag project cards here from below to add them.</p>
-                      </>
-                    ) : (
-                      <>
-                        <strong>All projects hidden</strong>
-                        <p>All {inactiveCount} project{inactiveCount === 1 ? '' : 's'} in this group {inactiveCount === 1 ? 'is' : 'are'} inactive and hidden.</p>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  visibleEntries.map(entry => renderCard(entry, group))
-                )}
-              </div>
-            )}
-          </div>
-        )
-      })}
-
-      {/* Ungrouped */}
+      {/* Unified grid: group cards + ungrouped project cards */}
       <div
-        className={`group-container group-container--ungrouped ${dropTarget === '__ungrouped' ? 'group-container--drop-target' : ''}`}
+        className="grid"
         onDragOver={e => onDragOver(e, '__ungrouped')}
         onDragLeave={onDragLeave}
         onDrop={e => onDrop(e, null)}
       >
-        <div className="group-header">
-          <div className="group-header__left">
-            <h2 className="group-name">Ungrouped</h2>
-            <span className="group-count">{ungrouped.length} project{ungrouped.length === 1 ? '' : 's'}</span>
-          </div>
-        </div>
-        <div className="grid">
-          {ungrouped.length === 0 ? (
-            <div className="group-empty">
-              <strong>All projects are in groups</strong>
-              <p>Drag a card here to remove it from its group.</p>
-            </div>
-          ) : (
-            ungrouped.map(entry => renderCard(entry, null))
-          )}
-        </div>
+        {groups.map(group => renderGroupCard(group))}
+        {ungrouped.map(entry => renderCard(entry, null))}
       </div>
     </div>
   )

@@ -474,43 +474,83 @@ button, input, select, textarea { font: inherit; }
   font-size: 13px; color: var(--text-secondary); line-height: 1.7; max-width: 540px; margin: 4px auto;
 }
 
-/* -- Group containers -- */
-.group-container {
-  border-radius: 12px; border: 2px solid var(--border);
-  background: var(--bg-primary); padding: 16px;
+/* -- Group cards -- */
+.group-card {
+  background: var(--bg-card); border: 2px solid var(--border);
+  border-radius: 12px; overflow: hidden;
   transition: border-color 0.15s, background 0.15s;
 }
-.group-container--drop-target {
+.group-card--drop-target {
   border-color: var(--accent); background: rgba(0, 229, 160, 0.03);
 }
-.group-container--ungrouped { border-style: dashed; }
 
-.group-header {
-  display: flex; justify-content: space-between; align-items: center;
-  gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
+/* Collapsed group: sits in the grid like a normal card */
+.group-card--collapsed {
+  display: flex; flex-direction: column;
 }
-.group-header__left {
-  display: flex; align-items: center; gap: 10px; min-width: 0;
+
+/* Expanded group: spans the full grid width */
+.group-card--expanded {
+  grid-column: 1 / -1;
+}
+
+.group-card__header {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; padding: 10px 14px;
+  border-bottom: 1px solid var(--border); background: var(--bg-surface);
   flex-wrap: wrap;
 }
-.group-header__right { display: flex; gap: 6px; }
+.group-card__header-left {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  flex-wrap: wrap;
+}
+.group-card__actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.group-card__name {
+  font-size: 15px; font-weight: 600; color: var(--text-primary);
+  letter-spacing: -0.01em; cursor: default; margin: 0;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.group-card__body {
+  padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+  flex: 1;
+}
+.group-card__body:hover { background: rgba(255, 255, 255, 0.02); }
+
+.group-card__summary {
+  display: flex; gap: 10px; align-items: center;
+}
+.group-card__count {
+  font-size: 13px; font-weight: 500; color: var(--accent);
+}
+.group-card__count--muted {
+  color: var(--text-muted);
+}
+
+.group-card__expand-hint {
+  font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: auto;
+  padding-top: 4px;
+}
+
+/* Nested grid inside expanded group */
+.group-card__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 12px; padding: 14px;
+}
 
 .group-collapse-btn {
-  width: 28px; height: 28px; border-radius: 6px;
+  width: 26px; height: 26px; border-radius: 6px;
   border: 1px solid var(--border); background: var(--bg-card);
-  color: var(--text-secondary); cursor: pointer; font-size: 16px;
+  color: var(--text-secondary); cursor: pointer; font-size: 15px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; transition: all 0.15s;
 }
 .group-collapse-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
-.group-name {
-  font-size: 16px; font-weight: 600; color: var(--text-primary);
-  letter-spacing: -0.01em; cursor: default;
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 .group-name-edit {
-  font-size: 16px; font-weight: 600; padding: 2px 8px;
+  font-size: 15px; font-weight: 600; padding: 2px 8px;
   border-radius: 4px; border: 1px solid var(--accent);
   background: var(--bg-input); color: var(--text-primary);
 }

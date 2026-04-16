@@ -80,7 +80,7 @@ interface DashboardState {
   moveToGroup: (slug: string, groupId: string | null) => void
   toggleInactive: (groupId: string, slug: string) => void
   toggleHideInactive: (groupId: string) => void
-  toggleGroupCollapsed: (groupId: string) => void
+  toggleGroupCollapsed: (groupId: string, altKey?: boolean) => void
   toggleTracked: (slug: string) => void
   setAllTracked: (slugs: string[]) => void
 }
@@ -330,9 +330,17 @@ export const useStore = create<DashboardState>((set, get) => ({
     get().updateSettings({ groups })
   },
 
-  toggleGroupCollapsed: (groupId) => {
-    const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, collapsed: !g.collapsed } : g)
-    get().updateSettings({ groups })
+  toggleGroupCollapsed: (groupId, altKey) => {
+    if (altKey) {
+      const target = get().settings.groups.find(g => g.id === groupId)
+      if (!target) return
+      const newState = !target.collapsed
+      const groups = get().settings.groups.map(g => ({ ...g, collapsed: newState }))
+      get().updateSettings({ groups })
+    } else {
+      const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, collapsed: !g.collapsed } : g)
+      get().updateSettings({ groups })
+    }
   },
 
   toggleTracked: (slug) => {
