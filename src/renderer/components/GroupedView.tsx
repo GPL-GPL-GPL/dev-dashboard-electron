@@ -48,6 +48,7 @@ export default function GroupedView({ entries }: Props) {
 
   const onDragOver = useCallback((e: React.DragEvent, targetId: string) => {
     e.preventDefault()
+    e.stopPropagation()
     e.dataTransfer.dropEffect = 'move'
     setDropTarget(targetId)
   }, [])
@@ -59,6 +60,7 @@ export default function GroupedView({ entries }: Props) {
 
   const onDrop = useCallback((e: React.DragEvent, groupId: string | null) => {
     e.preventDefault()
+    e.stopPropagation()
     const slug = dragSlug || e.dataTransfer.getData('text/plain')
     if (slug) moveToGroup(slug, groupId)
     setDragSlug(null)
