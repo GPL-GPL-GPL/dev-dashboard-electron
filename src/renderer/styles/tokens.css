@@ -58,6 +58,34 @@
   --purple-dim: #7C5CBF18;
 }
 
+[data-theme="midnight"] {
+  --bg-primary: #0C1222;
+  --bg-card: #131B2E;
+  --bg-card-hover: #182440;
+  --bg-surface: #1A2338;
+  --bg-input: #0A0F1C;
+  --border: #1E2D4A;
+  --border-hover: #2A3F66;
+  --text-primary: #E4E2DC;
+  --text-secondary: #8E9BB5;
+  --text-muted: #4E5D78;
+  --accent: #F0B440;
+  --accent-dim: #F0B44018;
+  --accent-hover: #FFCA5C;
+  --red: #F06060;
+  --red-dim: #F0606018;
+  --amber: #E8983A;
+  --amber-dim: #E8983A18;
+  --blue: #5B9CF5;
+  --blue-dim: #5B9CF518;
+  --purple: #B096F2;
+  --purple-dim: #B096F218;
+
+  --midnight-glow: radial-gradient(ellipse 80% 60% at 50% -10%, #1A2D5A 0%, transparent 70%);
+  --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.35), 0 0 1px rgba(30, 45, 74, 0.5);
+  --card-shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 1px rgba(42, 63, 102, 0.6);
+}
+
 .mono { font-family: 'JetBrains Mono', monospace; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -742,6 +770,103 @@ button, input, select, textarea { font: inherit; }
   left: 0;
   transform: none;
 }
+
+/* ---- Midnight theme enhancements ---- */
+[data-theme="midnight"] body {
+  background: var(--bg-primary);
+}
+[data-theme="midnight"] .shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--midnight-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-theme="midnight"] .shell { position: relative; z-index: 1; }
+
+[data-theme="midnight"] .card {
+  box-shadow: var(--card-shadow);
+  border-color: var(--border);
+  background: linear-gradient(165deg, var(--bg-card) 0%, #101828 100%);
+}
+[data-theme="midnight"] .card:hover {
+  box-shadow: var(--card-shadow-hover);
+  border-color: var(--border-hover);
+  background: linear-gradient(165deg, var(--bg-card-hover) 0%, #142035 100%);
+}
+
+[data-theme="midnight"] .group-card {
+  box-shadow: var(--card-shadow);
+}
+[data-theme="midnight"] .group-card--drop-target {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px rgba(240, 180, 64, 0.12);
+}
+
+[data-theme="midnight"] .stat-chip {
+  background: linear-gradient(135deg, var(--bg-card) 0%, #111A2D 100%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="midnight"] .detail-hero,
+[data-theme="midnight"] .detail-section {
+  box-shadow: var(--card-shadow);
+  background: linear-gradient(165deg, var(--bg-card) 0%, #101828 100%);
+}
+
+[data-theme="midnight"] .palette {
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 1px rgba(30, 45, 74, 0.6);
+  background: linear-gradient(180deg, var(--bg-card) 0%, #0E1627 100%);
+}
+
+[data-theme="midnight"] .palette-overlay,
+[data-theme="midnight"] .help-overlay {
+  background: rgba(6, 10, 20, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme="midnight"] .help-drawer {
+  background: linear-gradient(180deg, var(--bg-card) 0%, #0E1627 100%);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="midnight"] .group-toolbar {
+  box-shadow: var(--card-shadow);
+  background: linear-gradient(135deg, var(--bg-card) 0%, #111A2D 100%);
+}
+
+[data-theme="midnight"] .filter-btn.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 8px rgba(240, 180, 64, 0.1);
+}
+
+[data-theme="midnight"] .act-btn.primary {
+  background: var(--accent-dim); border-color: var(--accent); color: var(--accent);
+}
+[data-theme="midnight"] .act-btn.primary:hover {
+  background: var(--accent); color: var(--bg-primary);
+}
+
+[data-theme="midnight"] .status-dot.active {
+  background: #50E0A0; box-shadow: 0 0 8px #50E0A080;
+}
+
+[data-theme="midnight"] [data-tip]::after {
+  background: #111A2D;
+  border-color: var(--border-hover);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Theme select dropdown */
+.theme-select {
+  padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--text-secondary); font-size: 12px;
+  cursor: pointer;
+}
+.theme-select:focus { outline: none; border-color: var(--accent); }
 
 /* ---- Responsive ---- */
 @media (max-width: 860px) {

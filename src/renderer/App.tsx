@@ -7,7 +7,7 @@ import CommandPalette from './components/CommandPalette'
 import HelpDrawer from './components/HelpDrawer'
 import { HELP_SECTIONS, FILTER_OPTIONS, TIMEFRAME_OPTIONS } from './lib/workbench'
 import { TIPS } from './lib/tips'
-import type { Timeframe } from '@shared/types'
+import type { Timeframe, Theme } from '@shared/types'
 
 const FILTER_TIPS: Record<string, string> = {
   all: TIPS.filterAll,
@@ -110,14 +110,18 @@ export default function App() {
           >
             {TIMEFRAME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <button
-            className="act-btn"
-            data-tip={settings.theme === 'dark' ? 'Switch to light mode (gray background).' : 'Switch to dark mode (black background).'}
+          <select
+            className="theme-select"
+            data-tip="Switch visual theme. Dark is pure black, Light is soft gray, and Midnight is a deep navy with warm gold accents and layered depth."
             data-tip-below=""
-            onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+            data-tip-right=""
+            value={settings.theme ?? 'dark'}
+            onChange={e => updateSettings({ theme: e.target.value as Theme })}
           >
-            {settings.theme === 'dark' ? 'Light' : 'Dark'}
-          </button>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="midnight">Midnight</option>
+          </select>
           <button
             className={`act-btn ${settings.layoutMode === 'grouped' ? 'primary' : ''}`}
             data-tip={settings.layoutMode === 'flat'

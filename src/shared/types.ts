@@ -95,7 +95,7 @@ export interface ProjectGroup {
   hideInactive: boolean
 }
 
-export type Theme = 'dark' | 'light'
+export type Theme = 'dark' | 'light' | 'midnight'
 
 export interface AppSettings {
   activeFilter: string
