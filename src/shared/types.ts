@@ -95,6 +95,8 @@ export interface ProjectGroup {
   hideInactive: boolean
 }
 
+export type Theme = 'dark' | 'light'
+
 export interface AppSettings {
   activeFilter: string
   searchText: string
@@ -107,6 +109,7 @@ export interface AppSettings {
   groups: ProjectGroup[]
   trackedSlugs: string[]
   layoutMode: 'flat' | 'grouped'
+  theme: Theme
 }
 
 export interface TelemetryFieldMap {

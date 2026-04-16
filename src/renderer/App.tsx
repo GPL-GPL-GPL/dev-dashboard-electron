@@ -32,6 +32,10 @@ export default function App() {
 
   useEffect(() => { bootstrap() }, [bootstrap])
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', settings.theme ?? 'dark')
+  }, [settings.theme])
+
   const loadActionsFor = useStore(s => s.loadActionsFor)
   const loadTelemetryConfigFor = useStore(s => s.loadTelemetryConfigFor)
 
@@ -106,6 +110,14 @@ export default function App() {
           >
             {TIMEFRAME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
+          <button
+            className="act-btn"
+            data-tip={settings.theme === 'dark' ? 'Switch to light mode (gray background).' : 'Switch to dark mode (black background).'}
+            data-tip-below=""
+            onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+          >
+            {settings.theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
           <button
             className={`act-btn ${settings.layoutMode === 'grouped' ? 'primary' : ''}`}
             data-tip={settings.layoutMode === 'flat'

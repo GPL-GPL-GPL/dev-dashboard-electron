@@ -96,7 +96,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   overviewFacet: 'portfolio',
   groups: [],
   trackedSlugs: [],
-  layoutMode: 'flat'
+  layoutMode: 'flat',
+  theme: 'dark'
 }
 
 function defaultFieldMap(): TelemetryFieldMap {
