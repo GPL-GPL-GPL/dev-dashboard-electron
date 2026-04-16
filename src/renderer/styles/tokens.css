@@ -520,14 +520,14 @@ button, input, select, textarea { font: inherit; }
   font-size: 12px; color: var(--text-muted); white-space: nowrap;
 }
 
-.group-master-label {
-  font-size: 12px; color: var(--purple); white-space: nowrap;
+.role-toggle--hide-inactive {
+  font-size: 11px; padding: 3px 10px; border-color: var(--border); color: var(--text-muted);
 }
-.group-master-label strong { color: var(--text-primary); }
-
-.group-no-master {
-  font-size: 11px; color: var(--amber); font-style: italic; white-space: nowrap;
+.role-toggle--hide-inactive .role-toggle__dot { background: var(--text-muted); }
+.role-toggle--hiding {
+  border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.08);
 }
+.role-toggle--hiding .role-toggle__dot { background: var(--amber); }
 
 .group-empty {
   grid-column: 1 / -1; padding: 32px; text-align: center;
@@ -582,16 +582,19 @@ button, input, select, textarea { font: inherit; }
 .role-toggle--untracked { border-color: var(--border); color: var(--text-muted); }
 .role-toggle--untracked .role-toggle__dot { background: var(--text-muted); }
 
-/* Master/current state */
-.role-toggle--master {
-  border-color: var(--purple); color: var(--purple); background: var(--purple-dim);
+/* Active state */
+.role-toggle--active {
+  border-color: var(--accent); color: var(--accent); background: var(--accent-dim);
 }
-.role-toggle--master .role-toggle__dot { background: var(--purple); }
-.role-toggle--master:hover { background: rgba(167, 139, 250, 0.15); }
+.role-toggle--active .role-toggle__dot { background: var(--accent); }
+.role-toggle--active:hover { background: rgba(0, 229, 160, 0.15); }
 
-/* Legacy state */
-.role-toggle--legacy { border-color: var(--border); color: var(--text-muted); }
-.role-toggle--legacy .role-toggle__dot { background: var(--text-muted); }
+/* Inactive state */
+.role-toggle--inactive {
+  border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.08);
+}
+.role-toggle--inactive .role-toggle__dot { background: var(--amber); }
+.role-toggle--inactive:hover { background: rgba(245, 158, 11, 0.15); }
 
 /* Drag handle */
 .drag-handle {
@@ -609,14 +612,15 @@ button, input, select, textarea { font: inherit; }
 
 /* Card state modifiers */
 .card--dragging { opacity: 0.4; transform: scale(0.97); }
-.card--master { border-color: var(--purple); border-width: 2px; }
+.card--inactive { opacity: 0.5; border-color: var(--amber); border-style: dashed; }
+.card--inactive:hover { opacity: 0.8; }
 .card--untracked { opacity: 0.55; }
 .card--untracked:hover { opacity: 0.85; }
 
-.master-badge {
+.inactive-badge {
   display: inline-flex; align-items: center; padding: 2px 8px;
   border-radius: 4px; flex-shrink: 0;
-  background: var(--purple-dim); color: var(--purple);
+  background: rgba(245, 158, 11, 0.08); color: var(--amber);
   font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
   text-transform: uppercase;
 }

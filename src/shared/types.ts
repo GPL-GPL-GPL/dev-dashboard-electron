@@ -89,9 +89,10 @@ export interface ShellState {
 export interface ProjectGroup {
   id: string
   name: string
-  masterSlug: string | null
   projectSlugs: string[]
+  inactiveSlugs: string[]
   collapsed: boolean
+  hideInactive: boolean
 }
 
 export interface AppSettings {

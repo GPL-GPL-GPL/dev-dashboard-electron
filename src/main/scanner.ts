@@ -59,7 +59,7 @@ const PYTHON_DEPS: Record<string, string> = {
   pystray: 'pystray'
 }
 
-const SKIP_DIRS = new Set(['.icons', '_archive', 'dev-dashboard', 'dev-dashboard-desktop', 'dev-dashboard-tauri', 'dev-dashboard-electron'])
+const SKIP_DIRS = new Set<string>()
 const SKIP_WALK = new Set(['.git', 'node_modules', 'venv', '__pycache__', '.venv', 'env', '.next', 'dist', 'build', 'target', 'out'])
 
 function formatName(slug: string): string {

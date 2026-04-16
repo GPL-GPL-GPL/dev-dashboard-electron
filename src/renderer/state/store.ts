@@ -78,7 +78,8 @@ interface DashboardState {
   renameGroup: (groupId: string, name: string) => void
   deleteGroup: (groupId: string) => void
   moveToGroup: (slug: string, groupId: string | null) => void
-  setMaster: (groupId: string, slug: string | null) => void
+  toggleInactive: (groupId: string, slug: string) => void
+  toggleHideInactive: (groupId: string) => void
   toggleGroupCollapsed: (groupId: string) => void
   toggleTracked: (slug: string) => void
   setAllTracked: (slugs: string[]) => void
@@ -144,6 +145,18 @@ export const useStore = create<DashboardState>((set, get) => ({
     try {
       const storedSettings = await window.api.dashboard.getSettings().catch(() => DEFAULT_SETTINGS)
       const settings = { ...DEFAULT_SETTINGS, ...storedSettings }
+      // Migrate old group shapes: add missing fields, drop removed ones
+      settings.groups = (settings.groups ?? []).map(g => {
+        const raw = g as unknown as Record<string, unknown>
+        return {
+          id: String(raw.id ?? ''),
+          name: String(raw.name ?? ''),
+          projectSlugs: (Array.isArray(raw.projectSlugs) ? raw.projectSlugs : []) as string[],
+          inactiveSlugs: (Array.isArray(raw.inactiveSlugs) ? raw.inactiveSlugs : []) as string[],
+          collapsed: Boolean(raw.collapsed),
+          hideInactive: Boolean(raw.hideInactive)
+        }
+      })
       const snapshot = await window.api.dashboard.getPortfolioSnapshot(false)
       const shellState = await window.api.dashboard.getShellState()
       const fallback = snapshot.projects[0]
@@ -280,7 +293,7 @@ export const useStore = create<DashboardState>((set, get) => ({
 
   createGroup: (name) => {
     const id = `group-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-    const groups = [...get().settings.groups, { id, name, masterSlug: null, projectSlugs: [], collapsed: false }]
+    const groups = [...get().settings.groups, { id, name, projectSlugs: [], inactiveSlugs: [], collapsed: false, hideInactive: false }]
     get().updateSettings({ groups })
   },
 
@@ -297,16 +310,23 @@ export const useStore = create<DashboardState>((set, get) => ({
   moveToGroup: (slug, groupId) => {
     const groups = get().settings.groups.map(g => {
       const without = g.projectSlugs.filter(s => s !== slug)
-      if (g.id === groupId) return { ...g, projectSlugs: [...without, slug] }
-      const cleaned = { ...g, projectSlugs: without }
-      if (g.masterSlug === slug && g.id !== groupId) return { ...cleaned, masterSlug: null }
-      return cleaned
+      if (g.id === groupId) return { ...g, projectSlugs: [...without, slug], inactiveSlugs: g.inactiveSlugs.filter(s => s !== slug) }
+      return { ...g, projectSlugs: without, inactiveSlugs: g.inactiveSlugs.filter(s => s !== slug) }
     })
     get().updateSettings({ groups })
   },
 
-  setMaster: (groupId, slug) => {
-    const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, masterSlug: slug } : g)
+  toggleInactive: (groupId, slug) => {
+    const groups = get().settings.groups.map(g => {
+      if (g.id !== groupId) return g
+      const isInactive = g.inactiveSlugs.includes(slug)
+      return { ...g, inactiveSlugs: isInactive ? g.inactiveSlugs.filter(s => s !== slug) : [...g.inactiveSlugs, slug] }
+    })
+    get().updateSettings({ groups })
+  },
+
+  toggleHideInactive: (groupId) => {
+    const groups = get().settings.groups.map(g => g.id === groupId ? { ...g, hideInactive: !g.hideInactive } : g)
     get().updateSettings({ groups })
   },
 

@@ -18,7 +18,8 @@ export default function GroupedView({ entries }: Props) {
   const renameGroup = useStore(s => s.renameGroup)
   const deleteGroup = useStore(s => s.deleteGroup)
   const moveToGroup = useStore(s => s.moveToGroup)
-  const setMaster = useStore(s => s.setMaster)
+  const toggleInactive = useStore(s => s.toggleInactive)
+  const toggleHideInactive = useStore(s => s.toggleHideInactive)
   const toggleGroupCollapsed = useStore(s => s.toggleGroupCollapsed)
   const toggleTracked = useStore(s => s.toggleTracked)
 
@@ -78,13 +79,13 @@ export default function GroupedView({ entries }: Props) {
     const w = metricForTimeframe(agg?.windows ?? [], settings.timeframe)
     const hasAnalytics = agg && agg.telemetryState === 'active'
     const isTracked = trackedSet.has(p.slug)
-    const isMaster = inGroup?.masterSlug === p.slug
+    const isInactive = inGroup?.inactiveSlugs?.includes(p.slug) ?? false
     const isDragging = dragSlug === p.slug
 
     return (
       <div
         key={p.slug}
-        className={`card ${hasWarnings ? 'has-warnings' : ''} ${isDragging ? 'card--dragging' : ''} ${isMaster ? 'card--master' : ''} ${!isTracked && trackedSet.size > 0 ? 'card--untracked' : ''}`}
+        className={`card ${hasWarnings ? 'has-warnings' : ''} ${isDragging ? 'card--dragging' : ''} ${isInactive ? 'card--inactive' : ''} ${!isTracked && trackedSet.size > 0 ? 'card--untracked' : ''}`}
         draggable
         onDragStart={e => onDragStart(e, p.slug)}
         onDragEnd={onDragEnd}
@@ -104,14 +105,14 @@ export default function GroupedView({ entries }: Props) {
             </button>
             {inGroup && (
               <button
-                className={`role-toggle ${isMaster ? 'role-toggle--master' : 'role-toggle--legacy'}`}
-                data-tip={isMaster
-                  ? 'CURRENT VERSION -- this is the canonical project in this group. Click to unmark.'
-                  : 'LEGACY / VARIANT -- click to promote this to the current version for this group. The previous master (if any) becomes a legacy version.'}
-                onClick={() => setMaster(inGroup.id, isMaster ? null : p.slug)}
+                className={`role-toggle ${isInactive ? 'role-toggle--inactive' : 'role-toggle--active'}`}
+                data-tip={isInactive
+                  ? 'INACTIVE -- this is a deprecated or archived version. Click to mark as active.'
+                  : 'ACTIVE -- this project is current. Click to mark as inactive/deprecated.'}
+                onClick={() => toggleInactive(inGroup.id, p.slug)}
               >
                 <span className="role-toggle__dot" />
-                {isMaster ? 'Current version' : 'Legacy / variant'}
+                {isInactive ? 'Inactive' : 'Active'}
               </button>
             )}
           </div>
@@ -128,7 +129,7 @@ export default function GroupedView({ entries }: Props) {
           <div className="card-head">
             <div className="card-title">
               <span className={`status-dot ${p.status}`} data-tip={TIPS.statusDot(p.status)} />
-              {isMaster && <span className="master-badge" data-tip="Current/canonical version in this group.">CURRENT</span>}
+              {isInactive && <span className="inactive-badge" data-tip="Deprecated or archived version in this group.">INACTIVE</span>}
               {p.name}
             </div>
             <div className="card-badges">
@@ -221,16 +222,21 @@ export default function GroupedView({ entries }: Props) {
         <div className="group-onboarding">
           <h3>No groups yet</h3>
           <p>Type a group name above and press Enter. Then drag project cards from below into your groups.</p>
-          <p>Use groups to organize related projects -- for example, put all versions of your travel app into one group, then mark the current version as "Current" and the rest as "Legacy".</p>
+          <p>Use groups to organize families of related projects. Mark deprecated versions as "Inactive" and toggle them hidden when you want a clean view.</p>
         </div>
       )}
 
       {/* Groups */}
       {groups.map(group => {
-        const groupEntries = group.projectSlugs
+        const allGroupEntries = group.projectSlugs
           .map(s => entryBySlug.get(s))
           .filter((e): e is QueueEntry => e != null)
-        const masterEntry = group.masterSlug ? entryBySlug.get(group.masterSlug) : null
+        const inactiveSet = new Set(group.inactiveSlugs ?? [])
+        const inactiveCount = allGroupEntries.filter(e => inactiveSet.has(e.project.slug)).length
+        const activeCount = allGroupEntries.length - inactiveCount
+        const visibleEntries = group.hideInactive
+          ? allGroupEntries.filter(e => !inactiveSet.has(e.project.slug))
+          : allGroupEntries
         const isDropping = dropTarget === group.id
 
         return (
@@ -265,17 +271,20 @@ export default function GroupedView({ entries }: Props) {
                   </h2>
                 )}
                 <span className="group-count">
-                  {groupEntries.length} project{groupEntries.length === 1 ? '' : 's'}
+                  {activeCount} active{inactiveCount > 0 ? `, ${inactiveCount} inactive` : ''}{' '}
+                  ({allGroupEntries.length} total)
                 </span>
-                {masterEntry && (
-                  <span className="group-master-label" data-tip={`"${masterEntry.project.name}" is the current/canonical version in this group. Other projects here are older versions or variants.`}>
-                    Current: <strong>{masterEntry.project.name}</strong>
-                  </span>
-                )}
-                {!masterEntry && groupEntries.length > 0 && (
-                  <span className="group-no-master" data-tip="No project has been designated as the current version yet. Click 'Legacy / variant' on a card inside this group to promote it to 'Current version'.">
-                    No current version set
-                  </span>
+                {inactiveCount > 0 && (
+                  <button
+                    className={`role-toggle role-toggle--hide-inactive ${group.hideInactive ? 'role-toggle--hiding' : ''}`}
+                    data-tip={group.hideInactive
+                      ? `${inactiveCount} inactive project${inactiveCount === 1 ? '' : 's'} hidden. Click to show them.`
+                      : `Click to hide ${inactiveCount} inactive project${inactiveCount === 1 ? '' : 's'} in this group.`}
+                    onClick={() => toggleHideInactive(group.id)}
+                  >
+                    <span className="role-toggle__dot" />
+                    {group.hideInactive ? `Show ${inactiveCount} hidden` : 'Hide inactive'}
+                  </button>
                 )}
               </div>
               <div className="group-header__right">
@@ -286,13 +295,22 @@ export default function GroupedView({ entries }: Props) {
 
             {!group.collapsed && (
               <div className="grid">
-                {groupEntries.length === 0 ? (
+                {visibleEntries.length === 0 ? (
                   <div className="group-empty">
-                    <strong>Empty group</strong>
-                    <p>Drag project cards here from below to add them.</p>
+                    {allGroupEntries.length === 0 ? (
+                      <>
+                        <strong>Empty group</strong>
+                        <p>Drag project cards here from below to add them.</p>
+                      </>
+                    ) : (
+                      <>
+                        <strong>All projects hidden</strong>
+                        <p>All {inactiveCount} project{inactiveCount === 1 ? '' : 's'} in this group {inactiveCount === 1 ? 'is' : 'are'} inactive and hidden.</p>
+                      </>
+                    )}
                   </div>
                 ) : (
-                  groupEntries.map(entry => renderCard(entry, group))
+                  visibleEntries.map(entry => renderCard(entry, group))
                 )}
               </div>
             )}
